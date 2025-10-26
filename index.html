@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Happy Birthday</title>
+    <link
+      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css"
+      rel="stylesheet"
+    />
+    <link href="https://unpkg.com/aos@2.3.1/dist/aos.css" rel="stylesheet" />
+    <style>
+      body {
+        background: linear-gradient(180deg, #FFBBCC, #ffcad8);
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto,
+          "Helvetica Neue", Arial;
+      }
+      .lock-card {
+        width: 720px;
+        border-radius: 14px;
+        box-shadow: 0 10px 30px rgba(20, 20, 50, 0.08);
+        padding: 20px;
+        background: linear-gradient(180deg, #FFDDCC, #fbfbff);
+        display: flex;
+        justify-content: space-around;
+        align-items: center;
+        flex-direction: column;
+      }
+      .display {
+        background: #f2f4fb;
+        border-radius: 10px;
+        padding: 12px;
+        text-align: center;
+        margin-bottom: 18px;
+        position: relative;
+      }
+      .display .label {
+        font-size: 13px;
+        color: #f2f4fb;
+        margin-bottom: 6px;
+      }
+      .display .pass {
+        font-size: 24px;
+        letter-spacing: 8px;
+        font-weight: 600;
+      }
+      .keypad {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 10px;
+      }
+      .key {
+        aspect-ratio: 1/1;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 12px;
+        background: linear-gradient(180deg, #fff, #f2f6ff);
+        border: 1px solid rgba(20, 30, 80, 0.06);
+        box-shadow: 0 6px 14px rgba(20, 30, 80, 0.04);
+        font-weight: 600;
+        font-size: 20px;
+        cursor: pointer;
+        user-select: none;
+        transition: transform 0.08s ease, box-shadow 0.12s ease;
+      }
+      .key:active {
+        transform: translateY(2px) scale(0.995);
+        box-shadow: 0 3px 8px rgba(20, 30, 80, 0.03);
+      }
+      .key.icon {
+        font-size: 18px;
+      }
+      .actions-row {
+        margin-top: 12px;
+        display: flex;
+        gap: 8px;
+        justify-content: space-between;
+      }
+      .msg {
+        margin-top: 10px;
+        height: 22px;
+        font-size: 14px;
+        text-align: center;
+      }
+      /* small screens tweak */
+      @media (max-width: 360px) {
+        .lock-card {
+          width: 92%;
+        }
+        .display .pass {
+          font-size: 20px;
+          letter-spacing: 6px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="lock-card">
+      <div>
+        <h4 class="text-center mb-3" data-aos="fade-down">
+          🎉 Selamat Ulang Tahun! 🎉
+        </h4>
+        <p
+          class="text-center text-muted"
+          data-aos="fade-up"
+          data-aos-delay="100"
+        >
+          Clue : HPku
+        </p>
+      </div>
+
+      <div data-aos="zoom-in" data-aos-delay="200" class="w-100">
+        <div class="display">
+          <div class="label">Masukkan Password</div>
+          <div id="passDisplay" class="pass"></div>
+        </div>
+
+        <div class="keypad" id="keypad">
+          <!-- numbers 1..9 -->
+          <div class="key" data-key="1">1</div>
+          <div class="key" data-key="2">2</div>
+          <div class="key" data-key="3">3</div>
+
+          <div class="key" data-key="4">4</div>
+          <div class="key" data-key="5">5</div>
+          <div class="key" data-key="6">6</div>
+
+          <div class="key" data-key="7">7</div>
+          <div class="key" data-key="8">8</div>
+          <div class="key" data-key="9">9</div>
+
+          <!-- bottom row: delete, 0, enter -->
+          <div class="key icon" id="btnDelete" title="Delete (Backspace)">
+            ←
+          </div>
+          <div class="key" data-key="0">0</div>
+          <div class="key icon" id="btnEnter" title="Enter (Enter)">OK</div>
+        </div>
+
+        <div class="actions-row">
+          <button id="btnClear" class="btn btn-sm btn-outline-secondary w-100">
+            Clear
+          </button>
+          <button id="btnShow" class="btn btn-sm btn-outline-primary w-100">
+            Show/Hide
+          </button>
+        </div>
+      </div>
+      <div class="msg" id="message"></div>
+    </div>
+
+    <script src="https://unpkg.com/aos@2.3.1/dist/aos.js"></script>
+    <script>
+      AOS.init();
+    </script>
+    <script>
+      (function () {
+        // Configuration
+        const CORRECT_PASS = "271967";
+        const MAX_LEN = 6;
+
+        // State
+        let entry = "";
+        let hidden = true;
+
+        // Elements
+        const passDisplay = document.getElementById("passDisplay");
+        const keypad = document.getElementById("keypad");
+        const btnDelete = document.getElementById("btnDelete");
+        const btnEnter = document.getElementById("btnEnter");
+        const btnClear = document.getElementById("btnClear");
+        const btnShow = document.getElementById("btnShow");
+        const message = document.getElementById("message");
+
+        // Helpers
+        function updateDisplay() {
+          if (entry.length === 0) {
+            // show placeholders
+            const placeholders = Array.from({
+              length: Math.max(4, Math.min(6, MAX_LEN)),
+            })
+              .map(() => "_")
+              .join(" ");
+            passDisplay.textContent = placeholders;
+          } else if (hidden) {
+            // masked with dots separated
+            passDisplay.textContent = entry
+              .split("")
+              .map(() => "●")
+              .join(" ");
+          } else {
+            // show actual digits but spaced
+            passDisplay.textContent = entry.split("").join(" ");
+          }
+        }
+
+        function setMessage(text, type = "") {
+          message.textContent = text;
+          if (!text) {
+            message.className = "msg";
+            return;
+          }
+          message.className =
+            "msg text-" + (type === "ok" ? "success" : "danger");
+        }
+
+        function pressKey(d) {
+          if (entry.length >= MAX_LEN) {
+            // optional feedback
+            setMessage("Maksimal " + MAX_LEN + " digit", "err");
+            setTimeout(() => setMessage("", ""), 1200);
+            return;
+          }
+          entry += d;
+          updateDisplay();
+          setMessage("");
+        }
+
+        function deleteLast() {
+          entry = entry.slice(0, -1);
+          updateDisplay();
+        }
+
+        function clearAll() {
+          entry = "";
+          updateDisplay();
+          setMessage("");
+        }
+
+        function submit() {
+          if (entry.length === 0) {
+            setMessage("Masukkan passcode dulu", "err");
+            return;
+          }
+          if (entry === CORRECT_PASS) {
+            setMessage("Berhasil — passcode benar!", "ok");
+            window.location.href = "home.html";
+          } else {
+            setMessage("Passcode salah", "err");
+            // brief vibration (only supported on mobile)
+            if (navigator.vibrate) navigator.vibrate([100]);
+            // subtle shake animation:
+            passDisplay.animate(
+              [
+                { transform: "translateX(0px)" },
+                { transform: "translateX(-6px)" },
+                { transform: "translateX(6px)" },
+                { transform: "translateX(0px)" },
+              ],
+              { duration: 300, iterations: 1 }
+            );
+            // clear after small delay or let user decide to clear
+            setTimeout(() => clearAll(), 700);
+          }
+        }
+
+        // Event: keypad click
+        keypad.addEventListener("click", (e) => {
+          const k = e.target.closest(".key");
+          if (!k) return;
+          if (k.dataset.key !== undefined) {
+            pressKey(k.dataset.key);
+          } else if (k.id === "btnDelete") {
+            deleteLast();
+          } else if (k.id === "btnEnter") {
+            submit();
+          }
+        });
+
+        // Buttons
+        btnDelete.addEventListener("click", deleteLast);
+        btnEnter.addEventListener("click", submit);
+        btnClear.addEventListener("click", clearAll);
+        btnShow.addEventListener("click", () => {
+          hidden = !hidden;
+          updateDisplay();
+          btnShow.textContent = hidden ? "Show/Hide" : "Show/Hide";
+        });
+
+        // Keyboard support
+        window.addEventListener("keydown", (ev) => {
+          if (ev.key >= "0" && ev.key <= "9") {
+            pressKey(ev.key);
+          } else if (ev.key === "Backspace") {
+            deleteLast();
+          } else if (ev.key === "Enter") {
+            submit();
+          } else if (ev.key.toLowerCase() === "c") {
+            // quick clear with C
+            clearAll();
+          }
+        });
+
+        // init
+        updateDisplay();
+      })();
+    </script>
+  </body>
+</html>
